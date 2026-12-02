@@ -1,0 +1,40 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+# SOPS leftovers (decrypted copies)
+*.decrypted
+*.decrypted.*
+
+# --- Kubernetes access (kind, kubectl) ---
+kubeconfig
+*.kubeconfig
+.kube/
+
+# --- Local overrides ---
+# Compose loads docker-compose.override.yml automatically, so users customise it locally.
+docker-compose.override.yml
+*.local.yaml
+*.local.yml
+
+# --- Database dumps and backups ---
+*.sql.gz
+*.dump
+*.bak
+*.backup
+
+# --- Tool output ---
+*.tgz
+*.log
+
+# --- Editors and OS ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
