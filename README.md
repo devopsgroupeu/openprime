@@ -79,7 +79,7 @@ Full documentation is at [docs.openprime.io](https://docs.openprime.io).
 
 ## Issues and roadmap
 
-Found a bug or have an idea? [Open an issue](https://github.com/devopsgroupeu/openprime/issues). The [roadmap](https://docs.openprime.io/roadmap) shows what is planned, and issues in this repository are how you influence it.
+Found a bug or have an idea? [Open an issue](https://github.com/devopsgroupeu/openprime/issues). The [roadmap](https://docs.openprime.io/docs/roadmap) shows what is planned, and issues in this repository are how you influence it.
 
 ## License
 
