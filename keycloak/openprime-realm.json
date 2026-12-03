@@ -6,7 +6,7 @@
   "verifyEmail": false,
   "rememberMe": true,
   "displayName": "OpenPrime",
-  "sslRequired": "none",
+  "sslRequired": "external",
   "bruteForceProtected": true,
   "passwordPolicy": "length(12) and maxLength(128) and notUsername and notEmail",
   "accessTokenLifespan": 300,
