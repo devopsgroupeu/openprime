@@ -15,6 +15,10 @@ secrets:
   # REQUIRED. Key the backend encrypts stored cloud credentials with:
   # 64 hex characters. Generate one with: openssl rand -hex 32
   credentialsEncryptionKey: ""
+  # OPTIONAL. AWS credentials for the AI assistant (Amazon Bedrock). Leave both
+  # empty to run without it, or on EKS to use an IAM role for the backend instead.
+  awsAccessKeyId: ""
+  awsSecretAccessKey: ""
 
 openprime-postgres:
   fullnameOverride: openprime-postgres
@@ -67,11 +71,16 @@ openprime-app-backend:
       # REQUIRED. Public URL of the web UI that the browser opens,
       # e.g. https://openprime.example.com (allowed CORS origin of the API).
       FRONTEND_URL: ""
+      # OPTIONAL. ARN of the Bedrock inference profile the AI assistant uses.
+      # Needs AWS credentials: secrets.awsAccessKeyId/awsSecretAccessKey or an IAM role.
+      BEDROCK_INFERENCE_PROFILE_ARN: ""
     existingSecret: openprime-secrets
     existingSecretKeys:
       - DB_PASSWORD
       - CREDENTIALS_ENCRYPTION_KEY
       - SERVICE_TOKEN
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
   ingress:
     # Set enabled: false to expose the services another way (e.g. your own Gateway).
     enabled: true

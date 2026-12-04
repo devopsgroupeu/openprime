@@ -13,3 +13,7 @@
 {{- end }}
 {{- end }}
 {{- end }}
+{{- $aws := list .Values.secrets.awsAccessKeyId .Values.secrets.awsSecretAccessKey | compact }}
+{{- if eq (len $aws) 1 }}
+{{- fail "secrets.awsAccessKeyId and secrets.awsSecretAccessKey go together: set both, or leave both empty" }}
+{{- end }}
