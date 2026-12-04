@@ -39,6 +39,19 @@ openprime-keycloak:
     existingSecretKeys:
       - KC_DB_PASSWORD
       - KC_BOOTSTRAP_ADMIN_PASSWORD
+  ingress:
+    # Set enabled: false to expose the services another way (e.g. your own Gateway).
+    enabled: true
+    # IngressClass of your ingress controller; empty uses the cluster's default class.
+    className: ""
+    hosts:
+      # REQUIRED. Public host name of Keycloak, e.g. keycloak.example.com
+      - host: ""
+        paths:
+          - path: /
+            pathType: Prefix
+    # TLS, e.g. [{secretName: openprime-tls, hosts: [keycloak.example.com]}]
+    tls: []
 
 openprime-app-backend:
   fullnameOverride: openprime-app-backend
@@ -59,6 +72,19 @@ openprime-app-backend:
       - DB_PASSWORD
       - CREDENTIALS_ENCRYPTION_KEY
       - SERVICE_TOKEN
+  ingress:
+    # Set enabled: false to expose the services another way (e.g. your own Gateway).
+    enabled: true
+    # IngressClass of your ingress controller; empty uses the cluster's default class.
+    className: ""
+    hosts:
+      # REQUIRED. Public host name of the backend API, e.g. api.example.com
+      - host: ""
+        paths:
+          - path: /
+            pathType: Prefix
+    # TLS, e.g. [{secretName: openprime-tls, hosts: [api.example.com]}]
+    tls: []
 
 openprime-app:
   fullnameOverride: openprime-app
@@ -70,6 +96,19 @@ openprime-app:
       # REQUIRED. Public URL of Keycloak that the browser signs in at,
       # e.g. https://keycloak.example.com
       REACT_APP_KEYCLOAK_URL: ""
+  ingress:
+    # Set enabled: false to expose the services another way (e.g. your own Gateway).
+    enabled: true
+    # IngressClass of your ingress controller; empty uses the cluster's default class.
+    className: ""
+    hosts:
+      # REQUIRED. Public host name of the web UI, e.g. openprime.example.com
+      - host: ""
+        paths:
+          - path: /
+            pathType: Prefix
+    # TLS, e.g. [{secretName: openprime-tls, hosts: [openprime.example.com]}]
+    tls: []
 
 statecraft:
   fullnameOverride: statecraft

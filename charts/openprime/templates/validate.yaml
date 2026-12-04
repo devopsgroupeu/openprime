@@ -4,3 +4,12 @@
 {{- $_ := required "openprime-keycloak.openprime.frontendUrl is required: host name of the web UI without https://, e.g. openprime.example.com" $keycloak.openprime.frontendUrl }}
 {{- $_ := required "openprime-keycloak.app.env.KC_HOSTNAME is required: public URL of Keycloak, e.g. https://keycloak.example.com" $keycloak.app.env.KC_HOSTNAME }}
 {{- $_ := required "openprime-app-backend.app.env.FRONTEND_URL is required: public URL of the web UI, e.g. https://openprime.example.com" $backend.app.env.FRONTEND_URL }}
+{{- $hostExamples := dict "openprime-app" "openprime.example.com" "openprime-app-backend" "api.example.com" "openprime-keycloak" "keycloak.example.com" }}
+{{- range $chart := list "openprime-app" "openprime-app-backend" "openprime-keycloak" }}
+{{- $ingress := (index $.Values $chart).ingress }}
+{{- if $ingress.enabled }}
+{{- range $ingress.hosts }}
+{{- $_ := required (printf "%s.ingress.hosts[].host is required when %s.ingress.enabled is true: a public host name, e.g. %s" $chart $chart (index $hostExamples $chart)) .host }}
+{{- end }}
+{{- end }}
+{{- end }}
