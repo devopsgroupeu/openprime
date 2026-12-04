@@ -1,3 +1,22 @@
+# OpenPrime umbrella chart.
+#
+# Put your settings in your own values file and install with:
+#   helm install openprime ./charts/openprime -f my-values.yaml
+# Do not add --wait: database migrations run as a post-install hook, after the
+# services start (see templates/migration-job.yaml).
+#
+# REQUIRED (rendering fails without them):
+#   - every secrets.* value marked REQUIRED
+#   - three host names: openprime-app, openprime-app-backend and
+#     openprime-keycloak ingress.hosts[0].host
+#   - five public URLs built from those hosts, marked REQUIRED below
+# OPTIONAL: AWS credentials for the AI assistant (Amazon Bedrock) and SMTP for
+# Keycloak e-mail (Amazon SES).
+#
+# Lines under "Wiring" connect the component charts to each other; leave them
+# as they are. Secret and Service names are fixed, so install one OpenPrime
+# per namespace.
+
 # Shared secrets. This chart creates them as one Secret named "openprime-secrets";
 # the component charts below read it by name.
 secrets:
@@ -23,6 +42,7 @@ secrets:
   smtpPassword: ""
 
 openprime-postgres:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
   fullnameOverride: openprime-postgres
   auth:
     existingSecret: openprime-secrets
@@ -32,6 +52,7 @@ openprime-postgres:
       keycloakPassword: KC_DB_PASSWORD
 
 openprime-keycloak:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
   fullnameOverride: openprime-keycloak
   openprime:
     # REQUIRED. Host name of the web UI, without https://, e.g. openprime.example.com.
@@ -68,8 +89,11 @@ openprime-keycloak:
     tls: []
 
 openprime-app-backend:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
   fullnameOverride: openprime-app-backend
   image:
+    # Wiring: keep equal to the openprime-app-backend version in Chart.yaml;
+    # templates/migration-job.yaml runs this image too.
     tag: "1.22.5"
   migrations:
     # The chart runs migrations as a pre-install hook, before PostgreSQL and the
@@ -106,6 +130,7 @@ openprime-app-backend:
     tls: []
 
 openprime-app:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
   fullnameOverride: openprime-app
   app:
     env:
@@ -130,6 +155,7 @@ openprime-app:
     tls: []
 
 statecraft:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
   fullnameOverride: statecraft
   extraEnv:
     - name: SERVICE_TOKEN
@@ -139,6 +165,7 @@ statecraft:
           key: SERVICE_TOKEN
 
 injecto:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
   fullnameOverride: injecto
   serviceToken:
     existingSecret: openprime-secrets
