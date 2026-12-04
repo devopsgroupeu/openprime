@@ -35,6 +35,12 @@ openprime-keycloak:
 
 openprime-app-backend:
   fullnameOverride: openprime-app-backend
+  image:
+    tag: "1.22.5"
+  migrations:
+    # The chart runs migrations as a pre-install hook, before PostgreSQL and the
+    # shared Secret exist. templates/migration-job.yaml runs them after install.
+    enabled: false
   app:
     env:
       STATECRAFT_SERVICE_URL: http://statecraft:80
