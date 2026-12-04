@@ -1,0 +1,70 @@
+# Shared secrets. This chart creates them as one Secret named "openprime-secrets";
+# the component charts below read it by name.
+secrets:
+  # REQUIRED. Token the backend, Injecto and StateCraft use to authenticate
+  # to each other. Generate one with: openssl rand -hex 32
+  serviceToken: ""
+  # REQUIRED. Password of the PostgreSQL superuser "postgres".
+  postgresPassword: ""
+  # REQUIRED. Password of the database user "openprime_user" (backend).
+  openprimeDbPassword: ""
+  # REQUIRED. Password of the database user "keycloak_user" (Keycloak).
+  keycloakDbPassword: ""
+  # REQUIRED. Password of the Keycloak admin console user "admin".
+  keycloakAdminPassword: ""
+  # REQUIRED. Key the backend encrypts stored cloud credentials with:
+  # 64 hex characters. Generate one with: openssl rand -hex 32
+  credentialsEncryptionKey: ""
+
+openprime-postgres:
+  fullnameOverride: openprime-postgres
+  auth:
+    existingSecret: openprime-secrets
+    secretKeys:
+      postgresPassword: POSTGRES_PASSWORD
+      openprimePassword: DB_PASSWORD
+      keycloakPassword: KC_DB_PASSWORD
+
+openprime-keycloak:
+  fullnameOverride: openprime-keycloak
+  app:
+    existingSecret: openprime-secrets
+    existingSecretKeys:
+      - KC_DB_PASSWORD
+      - KC_BOOTSTRAP_ADMIN_PASSWORD
+
+openprime-app-backend:
+  fullnameOverride: openprime-app-backend
+  app:
+    env:
+      STATECRAFT_SERVICE_URL: http://statecraft:80
+    existingSecret: openprime-secrets
+    existingSecretKeys:
+      - DB_PASSWORD
+      - CREDENTIALS_ENCRYPTION_KEY
+      - SERVICE_TOKEN
+
+openprime-app:
+  fullnameOverride: openprime-app
+  app:
+    env:
+      # REQUIRED. Public URL of the backend API that the browser calls,
+      # e.g. https://api.example.com/api
+      REACT_APP_API_URL: ""
+      # REQUIRED. Public URL of Keycloak that the browser signs in at,
+      # e.g. https://keycloak.example.com
+      REACT_APP_KEYCLOAK_URL: ""
+
+statecraft:
+  fullnameOverride: statecraft
+  extraEnv:
+    - name: SERVICE_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: openprime-secrets
+          key: SERVICE_TOKEN
+
+injecto:
+  fullnameOverride: injecto
+  serviceToken:
+    existingSecret: openprime-secrets
