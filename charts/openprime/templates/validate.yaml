@@ -1,0 +1,6 @@
+{{- /* Values the component charts do not check themselves but cannot run without. */ -}}
+{{- $keycloak := index .Values "openprime-keycloak" }}
+{{- $backend := index .Values "openprime-app-backend" }}
+{{- $_ := required "openprime-keycloak.openprime.frontendUrl is required: host name of the web UI without https://, e.g. openprime.example.com" $keycloak.openprime.frontendUrl }}
+{{- $_ := required "openprime-keycloak.app.env.KC_HOSTNAME is required: public URL of Keycloak, e.g. https://keycloak.example.com" $keycloak.app.env.KC_HOSTNAME }}
+{{- $_ := required "openprime-app-backend.app.env.FRONTEND_URL is required: public URL of the web UI, e.g. https://openprime.example.com" $backend.app.env.FRONTEND_URL }}

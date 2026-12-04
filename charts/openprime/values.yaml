@@ -27,7 +27,14 @@ openprime-postgres:
 
 openprime-keycloak:
   fullnameOverride: openprime-keycloak
+  openprime:
+    # REQUIRED. Host name of the web UI, without https://, e.g. openprime.example.com.
+    # Keycloak only redirects back to https://<this host>/ after sign-in.
+    frontendUrl: ""
   app:
+    env:
+      # REQUIRED. Public URL of Keycloak, e.g. https://keycloak.example.com
+      KC_HOSTNAME: ""
     existingSecret: openprime-secrets
     existingSecretKeys:
       - KC_DB_PASSWORD
@@ -44,6 +51,9 @@ openprime-app-backend:
   app:
     env:
       STATECRAFT_SERVICE_URL: http://statecraft:80
+      # REQUIRED. Public URL of the web UI that the browser opens,
+      # e.g. https://openprime.example.com (allowed CORS origin of the API).
+      FRONTEND_URL: ""
     existingSecret: openprime-secrets
     existingSecretKeys:
       - DB_PASSWORD
