@@ -19,6 +19,8 @@ secrets:
   # empty to run without it, or on EKS to use an IAM role for the backend instead.
   awsAccessKeyId: ""
   awsSecretAccessKey: ""
+  # OPTIONAL. SMTP password for Keycloak e-mail (Amazon SES: SES SMTP password).
+  smtpPassword: ""
 
 openprime-postgres:
   fullnameOverride: openprime-postgres
@@ -35,6 +37,14 @@ openprime-keycloak:
     # REQUIRED. Host name of the web UI, without https://, e.g. openprime.example.com.
     # Keycloak only redirects back to https://<this host>/ after sign-in.
     frontendUrl: ""
+    realm:
+      smtp:
+        # OPTIONAL. Keycloak e-mail (password reset, verification).
+        # Amazon SES: host email-smtp.<region>.amazonaws.com, verified sender in from.
+        enabled: false
+        host: ""
+        from: ""
+        user: ""
   app:
     env:
       # REQUIRED. Public URL of Keycloak, e.g. https://keycloak.example.com

@@ -17,3 +17,7 @@
 {{- if eq (len $aws) 1 }}
 {{- fail "secrets.awsAccessKeyId and secrets.awsSecretAccessKey go together: set both, or leave both empty" }}
 {{- end }}
+{{- $smtp := $keycloak.openprime.realm.smtp }}
+{{- if and $smtp.enabled $smtp.auth (not .Values.secrets.smtpPassword) }}
+{{- fail "secrets.smtpPassword is required when openprime-keycloak.openprime.realm.smtp.enabled and smtp.auth are true" }}
+{{- end }}
