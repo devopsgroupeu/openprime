@@ -21,3 +21,7 @@
 {{- if and $smtp.enabled $smtp.auth (not .Values.secrets.smtpPassword) }}
 {{- fail "secrets.smtpPassword is required when openprime-keycloak.openprime.realm.smtp.enabled and smtp.auth are true" }}
 {{- end }}
+{{- $_ := required "openprime-app-backend.app.env.KEYCLOAK_JWT_ISSUERS is required: public Keycloak URL plus /realms/openprime, e.g. https://keycloak.example.com/realms/openprime" $backend.app.env.KEYCLOAK_JWT_ISSUERS }}
+{{- if not (regexMatch "^[0-9a-fA-F]{64}$" (.Values.secrets.credentialsEncryptionKey | default "")) }}
+{{- fail "secrets.credentialsEncryptionKey must be 64 hexadecimal characters (generate with: openssl rand -hex 32)" }}
+{{- end }}

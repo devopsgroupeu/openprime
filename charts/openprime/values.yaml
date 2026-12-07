@@ -9,7 +9,7 @@
 #   - every secrets.* value marked REQUIRED
 #   - three host names: openprime-app, openprime-app-backend and
 #     openprime-keycloak ingress.hosts[0].host
-#   - five public URLs built from those hosts, marked REQUIRED below
+#   - six public URLs built from those hosts, marked REQUIRED below
 # OPTIONAL: AWS credentials for the AI assistant (Amazon Bedrock) and SMTP for
 # Keycloak e-mail (Amazon SES).
 #
@@ -105,6 +105,9 @@ openprime-app-backend:
       # REQUIRED. Public URL of the web UI that the browser opens,
       # e.g. https://openprime.example.com (allowed CORS origin of the API).
       FRONTEND_URL: ""
+      # REQUIRED. Issuer of the tokens Keycloak signs: the public Keycloak URL plus
+      # /realms/openprime, e.g. https://keycloak.example.com/realms/openprime
+      KEYCLOAK_JWT_ISSUERS: ""
       # OPTIONAL. ARN of the Bedrock inference profile the AI assistant uses.
       # Needs AWS credentials: secrets.awsAccessKeyId/awsSecretAccessKey or an IAM role.
       BEDROCK_INFERENCE_PROFILE_ARN: ""
