@@ -32,7 +32,7 @@ spec:
           command:
             - sh
             - -c
-            - until pg_isready -h {{ $backend.app.env.DB_HOST }} -p {{ $backend.app.env.DB_PORT }}; do echo "waiting for PostgreSQL"; sleep 2; done
+            - until pg_isready -h {{ $backend.app.env.DB_HOST }} -p {{ $backend.app.env.DB_PORT }} -U {{ $backend.app.env.DB_USER }}; do echo "waiting for PostgreSQL"; sleep 2; done
           securityContext:
             {{- toYaml $backend.securityContext | nindent 12 }}
       containers:
