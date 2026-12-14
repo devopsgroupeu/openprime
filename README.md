@@ -20,9 +20,11 @@ The first start pulls the images, so it can take a few minutes. When the command
 
 1. Open <http://localhost:3000> and sign up.
 2. Create an environment.
-3. Choose **Generate Repository** and download the ZIP with the generated Terraform, Helm and ArgoCD code.
+3. Choose **Generate repository** and download the ZIP with the generated Terraform, Helm and ArgoCD code.
 
 You do not need AWS credentials or a Git repository for this. AWS credentials are only needed for the optional Terraform backend step (OpenPrime creates an S3 bucket for the Terraform state), and pushing the generated repository to Git needs a Git repository and its deploy key.
+
+The AI assistant (Aura) does not answer locally: it needs Amazon Bedrock, which this stack does not configure. There is no password reset by e-mail either, because the stack has no mail server; an admin can set a new password in the [Keycloak admin console](#keycloak-admin-console).
 
 ### Ports
 
@@ -71,7 +73,7 @@ You describe an environment in the web UI. Injecto combines your values with the
 | Injecto | Renders the templates with your environment data | [Injecto](https://github.com/devopsgroupeu/Injecto) |
 | StateCraft | Creates the S3 bucket for the Terraform backend (optional) | [StateCraft](https://github.com/devopsgroupeu/StateCraft) |
 | Infrastructure templates | Terraform, Helm and ArgoCD templates the generated repository is built from | [openprime-infra-templates](https://github.com/devopsgroupeu/openprime-infra-templates) |
-| PostgreSQL | Stores application and Keycloak data | [openprime-postgres](https://github.com/devopsgroupeu/openprime-postgres) |
+| PostgreSQL | Stores application and Keycloak data; this stack runs the official `postgres` image | [openprime-postgres](https://github.com/devopsgroupeu/openprime-postgres) (Helm chart for Kubernetes) |
 
 ## Documentation
 

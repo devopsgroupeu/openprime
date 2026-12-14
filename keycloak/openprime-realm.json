@@ -14,7 +14,6 @@
   "ssoSessionIdleTimeout": 3600,
   "ssoSessionMaxLifespan": 36000,
   "loginTheme": "openprime",
-  "accountTheme": "openprime",
   "clients": [
     {
       "clientId": "openprime-app",
