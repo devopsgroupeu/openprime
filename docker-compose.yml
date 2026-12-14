@@ -35,7 +35,7 @@ services:
     restart: unless-stopped
 
   migrate:
-    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.22.3
+    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.22.6
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -130,7 +130,7 @@ services:
     restart: unless-stopped
 
   openprime-app-backend:
-    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.22.3
+    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.22.6
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -186,7 +186,7 @@ services:
     restart: unless-stopped
 
   openprime-app:
-    image: ghcr.io/devopsgroupeu/openprime-app:1.27.4
+    image: ghcr.io/devopsgroupeu/openprime-app:2.0.1
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -199,7 +199,7 @@ services:
       REACT_APP_KEYCLOAK_URL: http://localhost:8080
       REACT_APP_KEYCLOAK_REALM: openprime
       REACT_APP_KEYCLOAK_CLIENT_ID: openprime-app
-      REACT_APP_USE_RUNTIME_CATALOG: "false"
+      REACT_APP_USE_RUNTIME_CATALOG: "true"
     read_only: true
     tmpfs:
       - /tmp
