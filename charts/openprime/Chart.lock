@@ -7,7 +7,7 @@ dependencies:
   version: 0.11.1
 - name: openprime-app-backend
   repository: oci://ghcr.io/devopsgroupeu/helm
-  version: 1.22.5
+  version: 1.22.6
 - name: injecto
   repository: oci://ghcr.io/devopsgroupeu/helm
   version: 0.13.13
@@ -16,6 +16,6 @@ dependencies:
   version: 0.6.11
 - name: openprime-app
   repository: oci://ghcr.io/devopsgroupeu/helm
-  version: 1.27.4
-digest: sha256:2e9d7f9a7ca41bd0ec967f28f38ca1821c059ed2359b745bb9848dc8579ddd9c
-generated: "2026-12-04T09:58:08.81071+01:00"
+  version: 2.0.1
+digest: sha256:07ebc5a58b2168da23fcff6d0569e34832c78de8fb02cee9aa842608a286a5c1
+generated: "2026-12-15T06:45:23.4865+01:00"

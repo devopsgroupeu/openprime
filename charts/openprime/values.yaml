@@ -1,9 +1,9 @@
 # OpenPrime umbrella chart.
 #
 # Put your settings in your own values file and install with:
-#   helm install openprime ./charts/openprime -f my-values.yaml
-# Do not add --wait: database migrations run as a post-install hook, after the
-# services start (see templates/migration-job.yaml).
+#   helm install openprime ./charts/openprime -f my-values.yaml --wait --timeout 10m
+# Database migrations run as a Job next to the services; the backend restarts
+# until they have finished (see templates/migration-job.yaml).
 #
 # REQUIRED (rendering fails without them):
 #   - every secrets.* value marked REQUIRED
@@ -93,11 +93,11 @@ openprime-app-backend:
   fullnameOverride: openprime-app-backend
   image:
     # Wiring: keep equal to the openprime-app-backend version in Chart.yaml;
-    # templates/migration-job.yaml runs this image too.
-    tag: "1.22.5"
+    # templates/migration-job.yaml runs this image too. Rendering fails if they differ.
+    tag: "1.22.6"
   migrations:
     # The chart runs migrations as a pre-install hook, before PostgreSQL and the
-    # shared Secret exist. templates/migration-job.yaml runs them after install.
+    # shared Secret exist. templates/migration-job.yaml runs them instead.
     enabled: false
   app:
     env:
@@ -143,6 +143,9 @@ openprime-app:
       # REQUIRED. Public URL of Keycloak that the browser signs in at,
       # e.g. https://keycloak.example.com
       REACT_APP_KEYCLOAK_URL: ""
+      # Wiring: build the wizard from the backend's /api/catalog, the same
+      # templates the generator renders, as in production.
+      REACT_APP_USE_RUNTIME_CATALOG: "true"
   ingress:
     # Set enabled: false to expose the services another way (e.g. your own Gateway).
     enabled: true
