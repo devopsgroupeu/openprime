@@ -1,0 +1,27 @@
+apiVersion: v2
+name: openprime
+description: Install the whole of OpenPrime on Kubernetes with one chart and one values file.
+type: application
+version: 0.1.0
+home: https://github.com/devopsgroupeu/openprime
+sources:
+  - https://github.com/devopsgroupeu/openprime
+dependencies:
+  - name: openprime-postgres
+    version: "0.6.0"
+    repository: "oci://ghcr.io/devopsgroupeu/helm"
+  - name: openprime-keycloak
+    version: "0.11.1"
+    repository: "oci://ghcr.io/devopsgroupeu/helm"
+  - name: openprime-app-backend
+    version: "1.22.6"
+    repository: "oci://ghcr.io/devopsgroupeu/helm"
+  - name: injecto
+    version: "0.13.13"
+    repository: "oci://ghcr.io/devopsgroupeu/helm"
+  - name: statecraft
+    version: "0.6.11"
+    repository: "oci://ghcr.io/devopsgroupeu/helm"
+  - name: openprime-app
+    version: "2.0.1"
+    repository: "oci://ghcr.io/devopsgroupeu/helm"

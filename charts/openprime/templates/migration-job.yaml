@@ -1,0 +1,64 @@
+{{- $backend := index .Values "openprime-app-backend" }}
+{{- $postgres := index .Values "openprime-postgres" }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  # Plain Job, not a hook: hooks wait for --wait / Argo CD readiness, which the backend only
+  # reaches after migrating. Version in the name because a Job's pod template is immutable.
+  # No ttlSecondsAfterFinished: Argo CD would recreate the deleted Job.
+  name: openprime-db-migrate-{{ $backend.image.tag | toString | replace "." "-" }}
+  labels:
+    app.kubernetes.io/name: openprime-db-migrate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: openprime-db-migrate
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml $backend.podSecurityContext | nindent 8 }}
+      initContainers:
+        - name: wait-for-postgres
+          image: "{{ $postgres.image.repository }}:{{ $postgres.image.tag }}"
+          command:
+            - sh
+            - -c
+            - until pg_isready -h {{ $backend.app.env.DB_HOST }} -p {{ $backend.app.env.DB_PORT }} -U {{ $backend.app.env.DB_USER }}; do echo "waiting for PostgreSQL"; sleep 2; done
+          securityContext:
+            {{- toYaml $backend.securityContext | nindent 12 }}
+      containers:
+        - name: migrate
+          image: "{{ $backend.image.repository }}:{{ $backend.image.tag }}"
+          command: ["node", "src/scripts/migrate.js", "up"]
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: LOG_LEVEL
+              value: {{ $backend.app.env.LOG_LEVEL | quote }}
+            - name: DB_HOST
+              value: {{ $backend.app.env.DB_HOST | quote }}
+            - name: DB_PORT
+              value: {{ $backend.app.env.DB_PORT | quote }}
+            - name: DB_NAME
+              value: {{ $backend.app.env.DB_NAME | quote }}
+            - name: DB_USER
+              value: {{ $backend.app.env.DB_USER | quote }}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: openprime-secrets
+                  key: DB_PASSWORD
+            - name: CREDENTIALS_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: openprime-secrets
+                  key: CREDENTIALS_ENCRYPTION_KEY
+          securityContext:
+            {{- toYaml $backend.securityContext | nindent 12 }}

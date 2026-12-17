@@ -1,0 +1,32 @@
+{{- /* Values the component charts do not check themselves but cannot run without. */ -}}
+{{- $keycloak := index .Values "openprime-keycloak" }}
+{{- $backend := index .Values "openprime-app-backend" }}
+{{- range .Chart.Dependencies }}
+{{- if and (eq .Name "openprime-app-backend") (ne .Version ($backend.image.tag | toString)) }}
+{{- fail (printf "openprime-app-backend.image.tag (%s) must equal the openprime-app-backend version in Chart.yaml (%s): templates/migration-job.yaml runs this image" ($backend.image.tag | toString) .Version) }}
+{{- end }}
+{{- end }}
+{{- $_ := required "openprime-keycloak.openprime.frontendUrl is required: host name of the web UI without https://, e.g. openprime.example.com" $keycloak.openprime.frontendUrl }}
+{{- $_ := required "openprime-keycloak.app.env.KC_HOSTNAME is required: public URL of Keycloak, e.g. https://keycloak.example.com" $keycloak.app.env.KC_HOSTNAME }}
+{{- $_ := required "openprime-app-backend.app.env.FRONTEND_URL is required: public URL of the web UI, e.g. https://openprime.example.com" $backend.app.env.FRONTEND_URL }}
+{{- $hostExamples := dict "openprime-app" "openprime.example.com" "openprime-app-backend" "api.example.com" "openprime-keycloak" "keycloak.example.com" }}
+{{- range $chart := list "openprime-app" "openprime-app-backend" "openprime-keycloak" }}
+{{- $ingress := (index $.Values $chart).ingress }}
+{{- if $ingress.enabled }}
+{{- range $ingress.hosts }}
+{{- $_ := required (printf "%s.ingress.hosts[].host is required when %s.ingress.enabled is true: a public host name, e.g. %s" $chart $chart (index $hostExamples $chart)) .host }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $aws := list .Values.secrets.awsAccessKeyId .Values.secrets.awsSecretAccessKey | compact }}
+{{- if eq (len $aws) 1 }}
+{{- fail "secrets.awsAccessKeyId and secrets.awsSecretAccessKey go together: set both, or leave both empty" }}
+{{- end }}
+{{- $smtp := $keycloak.openprime.realm.smtp }}
+{{- if and $smtp.enabled $smtp.auth (not .Values.secrets.smtpPassword) }}
+{{- fail "secrets.smtpPassword is required when openprime-keycloak.openprime.realm.smtp.enabled and smtp.auth are true" }}
+{{- end }}
+{{- $_ := required "openprime-app-backend.app.env.KEYCLOAK_JWT_ISSUERS is required: public Keycloak URL plus /realms/openprime, e.g. https://keycloak.example.com/realms/openprime" $backend.app.env.KEYCLOAK_JWT_ISSUERS }}
+{{- if not (regexMatch "^[0-9a-fA-F]{64}$" (.Values.secrets.credentialsEncryptionKey | default "")) }}
+{{- fail "secrets.credentialsEncryptionKey must be 64 hexadecimal characters (generate with: openssl rand -hex 32)" }}
+{{- end }}

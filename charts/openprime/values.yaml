@@ -1,0 +1,177 @@
+# OpenPrime umbrella chart.
+#
+# Put your settings in your own values file and install with:
+#   helm install openprime ./charts/openprime -f my-values.yaml --wait --timeout 10m
+# Database migrations run as a Job next to the services; the backend restarts
+# until they have finished (see templates/migration-job.yaml).
+#
+# REQUIRED (rendering fails without them):
+#   - every secrets.* value marked REQUIRED
+#   - three host names: openprime-app, openprime-app-backend and
+#     openprime-keycloak ingress.hosts[0].host
+#   - six public URLs built from those hosts, marked REQUIRED below
+# OPTIONAL: AWS credentials for the AI assistant (Amazon Bedrock) and SMTP for
+# Keycloak e-mail (Amazon SES).
+#
+# Lines under "Wiring" connect the component charts to each other; leave them
+# as they are. Secret and Service names are fixed, so install one OpenPrime
+# per namespace.
+
+# Shared secrets. This chart creates them as one Secret named "openprime-secrets";
+# the component charts below read it by name.
+secrets:
+  # REQUIRED. Token the backend, Injecto and StateCraft use to authenticate
+  # to each other. Generate one with: openssl rand -hex 32
+  serviceToken: ""
+  # REQUIRED. Password of the PostgreSQL superuser "postgres".
+  postgresPassword: ""
+  # REQUIRED. Password of the database user "openprime_user" (backend).
+  openprimeDbPassword: ""
+  # REQUIRED. Password of the database user "keycloak_user" (Keycloak).
+  keycloakDbPassword: ""
+  # REQUIRED. Password of the Keycloak admin console user "admin".
+  keycloakAdminPassword: ""
+  # REQUIRED. Key the backend encrypts stored cloud credentials with:
+  # 64 hex characters. Generate one with: openssl rand -hex 32
+  credentialsEncryptionKey: ""
+  # OPTIONAL. AWS credentials for the AI assistant (Amazon Bedrock). Leave both
+  # empty to run without it, or on EKS to use an IAM role for the backend instead.
+  awsAccessKeyId: ""
+  awsSecretAccessKey: ""
+  # OPTIONAL. SMTP password for Keycloak e-mail (Amazon SES: SES SMTP password).
+  smtpPassword: ""
+
+openprime-postgres:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
+  fullnameOverride: openprime-postgres
+  auth:
+    existingSecret: openprime-secrets
+    secretKeys:
+      postgresPassword: POSTGRES_PASSWORD
+      openprimePassword: DB_PASSWORD
+      keycloakPassword: KC_DB_PASSWORD
+
+openprime-keycloak:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
+  fullnameOverride: openprime-keycloak
+  openprime:
+    # REQUIRED. Host name of the web UI, without https://, e.g. openprime.example.com.
+    # Keycloak only redirects back to https://<this host>/ after sign-in.
+    frontendUrl: ""
+    realm:
+      smtp:
+        # OPTIONAL. Keycloak e-mail (password reset, verification).
+        # Amazon SES: host email-smtp.<region>.amazonaws.com, verified sender in from.
+        enabled: false
+        host: ""
+        from: ""
+        user: ""
+  app:
+    env:
+      # REQUIRED. Public URL of Keycloak, e.g. https://keycloak.example.com
+      KC_HOSTNAME: ""
+    existingSecret: openprime-secrets
+    existingSecretKeys:
+      - KC_DB_PASSWORD
+      - KC_BOOTSTRAP_ADMIN_PASSWORD
+  ingress:
+    # Set enabled: false to expose the services another way (e.g. your own Gateway).
+    enabled: true
+    # IngressClass of your ingress controller; empty uses the cluster's default class.
+    className: ""
+    hosts:
+      # REQUIRED. Public host name of Keycloak, e.g. keycloak.example.com
+      - host: ""
+        paths:
+          - path: /
+            pathType: Prefix
+    # TLS, e.g. [{secretName: openprime-tls, hosts: [keycloak.example.com]}]
+    tls: []
+
+openprime-app-backend:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
+  fullnameOverride: openprime-app-backend
+  image:
+    # Wiring: keep equal to the openprime-app-backend version in Chart.yaml;
+    # templates/migration-job.yaml runs this image too. Rendering fails if they differ.
+    tag: "1.22.6"
+  migrations:
+    # The chart runs migrations as a pre-install hook, before PostgreSQL and the
+    # shared Secret exist. templates/migration-job.yaml runs them instead.
+    enabled: false
+  app:
+    env:
+      STATECRAFT_SERVICE_URL: http://statecraft:80
+      # REQUIRED. Public URL of the web UI that the browser opens,
+      # e.g. https://openprime.example.com (allowed CORS origin of the API).
+      FRONTEND_URL: ""
+      # REQUIRED. Issuer of the tokens Keycloak signs: the public Keycloak URL plus
+      # /realms/openprime, e.g. https://keycloak.example.com/realms/openprime
+      KEYCLOAK_JWT_ISSUERS: ""
+      # OPTIONAL. ARN of the Bedrock inference profile the AI assistant uses.
+      # Needs AWS credentials: secrets.awsAccessKeyId/awsSecretAccessKey or an IAM role.
+      BEDROCK_INFERENCE_PROFILE_ARN: ""
+    existingSecret: openprime-secrets
+    existingSecretKeys:
+      - DB_PASSWORD
+      - CREDENTIALS_ENCRYPTION_KEY
+      - SERVICE_TOKEN
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+  ingress:
+    # Set enabled: false to expose the services another way (e.g. your own Gateway).
+    enabled: true
+    # IngressClass of your ingress controller; empty uses the cluster's default class.
+    className: ""
+    hosts:
+      # REQUIRED. Public host name of the backend API, e.g. api.example.com
+      - host: ""
+        paths:
+          - path: /
+            pathType: Prefix
+    # TLS, e.g. [{secretName: openprime-tls, hosts: [api.example.com]}]
+    tls: []
+
+openprime-app:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
+  fullnameOverride: openprime-app
+  app:
+    env:
+      # REQUIRED. Public URL of the backend API that the browser calls,
+      # e.g. https://api.example.com/api
+      REACT_APP_API_URL: ""
+      # REQUIRED. Public URL of Keycloak that the browser signs in at,
+      # e.g. https://keycloak.example.com
+      REACT_APP_KEYCLOAK_URL: ""
+      # Wiring: build the wizard from the backend's /api/catalog, the same
+      # templates the generator renders, as in production.
+      REACT_APP_USE_RUNTIME_CATALOG: "true"
+  ingress:
+    # Set enabled: false to expose the services another way (e.g. your own Gateway).
+    enabled: true
+    # IngressClass of your ingress controller; empty uses the cluster's default class.
+    className: ""
+    hosts:
+      # REQUIRED. Public host name of the web UI, e.g. openprime.example.com
+      - host: ""
+        paths:
+          - path: /
+            pathType: Prefix
+    # TLS, e.g. [{secretName: openprime-tls, hosts: [openprime.example.com]}]
+    tls: []
+
+statecraft:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
+  fullnameOverride: statecraft
+  extraEnv:
+    - name: SERVICE_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: openprime-secrets
+          key: SERVICE_TOKEN
+
+injecto:
+  # Wiring: fixed Service names and the shared Secret. Do not change.
+  fullnameOverride: injecto
+  serviceToken:
+    existingSecret: openprime-secrets

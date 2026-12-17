@@ -1,0 +1,21 @@
+dependencies:
+- name: openprime-postgres
+  repository: oci://ghcr.io/devopsgroupeu/helm
+  version: 0.6.0
+- name: openprime-keycloak
+  repository: oci://ghcr.io/devopsgroupeu/helm
+  version: 0.11.1
+- name: openprime-app-backend
+  repository: oci://ghcr.io/devopsgroupeu/helm
+  version: 1.22.6
+- name: injecto
+  repository: oci://ghcr.io/devopsgroupeu/helm
+  version: 0.13.13
+- name: statecraft
+  repository: oci://ghcr.io/devopsgroupeu/helm
+  version: 0.6.11
+- name: openprime-app
+  repository: oci://ghcr.io/devopsgroupeu/helm
+  version: 2.0.1
+digest: sha256:07ebc5a58b2168da23fcff6d0569e34832c78de8fb02cee9aa842608a286a5c1
+generated: "2026-12-15T06:45:23.4865+01:00"
