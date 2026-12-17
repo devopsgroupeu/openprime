@@ -35,7 +35,7 @@ services:
     restart: unless-stopped
 
   migrate:
-    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.22.6
+    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.23.0
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -60,7 +60,7 @@ services:
     restart: "no"
 
   injecto:
-    image: ghcr.io/devopsgroupeu/injecto:0.13.13
+    image: ghcr.io/devopsgroupeu/injecto:0.13.15
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -97,7 +97,7 @@ services:
     restart: unless-stopped
 
   statecraft:
-    image: ghcr.io/devopsgroupeu/statecraft:0.6.11
+    image: ghcr.io/devopsgroupeu/statecraft:0.6.13
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -130,7 +130,7 @@ services:
     restart: unless-stopped
 
   openprime-app-backend:
-    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.22.6
+    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.23.0
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -186,7 +186,7 @@ services:
     restart: unless-stopped
 
   openprime-app:
-    image: ghcr.io/devopsgroupeu/openprime-app:2.0.1
+    image: ghcr.io/devopsgroupeu/openprime-app:2.0.3
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -216,7 +216,7 @@ services:
     restart: unless-stopped
 
   keycloak:
-    image: ghcr.io/devopsgroupeu/openprime-keycloak:0.11.1
+    image: ghcr.io/devopsgroupeu/openprime-keycloak:0.11.2
     security_opt:
       - no-new-privileges:true
     cap_drop:
