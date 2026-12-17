@@ -1,0 +1,18 @@
+version: 2
+
+updates:
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    # A new PostgreSQL major version cannot open the existing data directory;
+    # it needs pg_upgrade or a dump and restore, not just a new image tag.
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      docker-compose:
+        update-types: [minor, patch]

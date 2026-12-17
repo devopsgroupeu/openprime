@@ -1,0 +1,269 @@
+name: openprime
+
+x-db-env: &db-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: openprime
+  DB_USER: openprime_user
+
+services:
+  secrets-init:
+    image: postgres:15.19-alpine
+    user: "0:0"
+    entrypoint: ["sh", "/init-secrets.sh"]
+    volumes:
+      - ./scripts/init-secrets.sh:/init-secrets.sh:ro
+      - openprime-secrets:/secrets
+    restart: "no"
+
+  postgres:
+    image: postgres:15.19-alpine
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_PASSWORD_FILE: /secrets/postgres-password
+    volumes:
+      - openprime-secrets:/secrets:ro
+      - openprime-postgres-data:/var/lib/postgresql/data
+      - ./scripts/init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.22.6
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - |
+        export DB_PASSWORD="$$(cat /secrets/openprime-user-password)"
+        export CREDENTIALS_ENCRYPTION_KEY="$$(cat /secrets/credentials-encryption-key)"
+        exec "$$@"
+      - migrate
+    command: ["node", "src/scripts/migrate.js", "up"]
+    environment:
+      <<: *db-env
+      LOG_LEVEL: info
+    volumes:
+      - openprime-secrets:/secrets:ro
+    restart: "no"
+
+  injecto:
+    image: ghcr.io/devopsgroupeu/injecto:0.13.13
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+    entrypoint:
+      - sh
+      - -c
+      - |
+        export SERVICE_TOKEN="$$(cat /secrets/service-token)"
+        exec "$$@"
+      - injecto
+    command: ["python", "-m", "injecto.main", "--api", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      TEMPLATES_CACHE_DIR: /tmp/injecto-templates-cache
+      CATALOG_REPO_ALLOWLIST: https://github.com/devopsgroupeu/
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - openprime-secrets:/secrets:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  statecraft:
+    image: ghcr.io/devopsgroupeu/statecraft:0.6.11
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+    entrypoint:
+      - sh
+      - -c
+      - |
+        export SERVICE_TOKEN="$$(cat /secrets/service-token)"
+        exec "$$@"
+      - statecraft
+    command: ["python", "-u", "-m", "statecraft.entrypoint", "server"]
+    environment:
+      LOG_LEVEL: INFO
+    volumes:
+      - openprime-secrets:/secrets:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  openprime-app-backend:
+    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.22.6
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+      injecto:
+        condition: service_healthy
+      statecraft:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - |
+        export DB_PASSWORD="$$(cat /secrets/openprime-user-password)"
+        export CREDENTIALS_ENCRYPTION_KEY="$$(cat /secrets/credentials-encryption-key)"
+        export SERVICE_TOKEN="$$(cat /secrets/service-token)"
+        exec "$$@"
+      - openprime-app-backend
+    command: ["node", "src/server.js"]
+    environment:
+      <<: *db-env
+      PORT: "3001"
+      FRONTEND_URL: http://localhost:3000
+      LOG_LEVEL: info
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: openprime
+      KEYCLOAK_CLIENT_ID: openprime-app
+      KEYCLOAK_JWT_ISSUERS: http://keycloak:8080/realms/openprime,http://localhost:8080/realms/openprime
+      INJECTO_SERVICE_URL: http://injecto:8000
+      STATECRAFT_SERVICE_URL: http://statecraft:8000
+      INFRA_TEMPLATES_REPO_URL: https://github.com/devopsgroupeu/openprime-infra-templates.git
+      INFRA_TEMPLATES_BRANCH: main
+      JOB_START_DELAY_MS: "0"
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - openprime-secrets:/secrets:ro
+      - openprime-uploads:/app/uploads
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:3001/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  openprime-app:
+    image: ghcr.io/devopsgroupeu/openprime-app:2.0.1
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      openprime-app-backend:
+        condition: service_healthy
+    environment:
+      REACT_APP_API_URL: http://localhost:3001/api
+      REACT_APP_KEYCLOAK_URL: http://localhost:8080
+      REACT_APP_KEYCLOAK_REALM: openprime
+      REACT_APP_KEYCLOAK_CLIENT_ID: openprime-app
+      REACT_APP_USE_RUNTIME_CATALOG: "true"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx:uid=1000,gid=1000
+      - /run:uid=1000,gid=1000
+    ports:
+      - "127.0.0.1:3000:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  keycloak:
+    image: ghcr.io/devopsgroupeu/openprime-keycloak:0.11.1
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - bash
+      - -c
+      - |
+        export KC_DB_PASSWORD="$$(cat /secrets/keycloak-user-password)"
+        export KC_BOOTSTRAP_ADMIN_PASSWORD="$$(cat /secrets/keycloak-admin-password)"
+        exec /opt/keycloak/bin/kc.sh "$$@"
+      - keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_DB: postgres
+      KC_DB_URL_HOST: postgres
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: keycloak_user
+      KC_HOSTNAME: http://localhost:8080
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - openprime-secrets:/secrets:ro
+      - ./keycloak/openprime-realm.json:/opt/keycloak/data/import/openprime-realm.json:ro
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /realms/openprime HTTP/1.0\r\n\r\n' >&3
+          read -r line <&3
+          [[ "$$line" == *" 200 "* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  openprime-secrets:
+  openprime-postgres-data:
+  openprime-uploads:
