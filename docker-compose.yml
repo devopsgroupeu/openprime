@@ -8,7 +8,7 @@ x-db-env: &db-env
 
 services:
   secrets-init:
-    image: postgres:15.19-alpine
+    image: postgres:15.20-alpine
     user: "0:0"
     entrypoint: ["sh", "/init-secrets.sh"]
     volumes:
@@ -17,7 +17,7 @@ services:
     restart: "no"
 
   postgres:
-    image: postgres:15.19-alpine
+    image: postgres:15.20-alpine
     depends_on:
       secrets-init:
         condition: service_completed_successfully
@@ -35,7 +35,7 @@ services:
     restart: unless-stopped
 
   migrate:
-    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.23.0
+    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.24.0
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -60,7 +60,7 @@ services:
     restart: "no"
 
   injecto:
-    image: ghcr.io/devopsgroupeu/injecto:0.13.15
+    image: ghcr.io/devopsgroupeu/injecto:0.13.17
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -130,7 +130,7 @@ services:
     restart: unless-stopped
 
   openprime-app-backend:
-    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.23.0
+    image: ghcr.io/devopsgroupeu/openprime-app-backend:1.24.0
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -186,7 +186,7 @@ services:
     restart: unless-stopped
 
   openprime-app:
-    image: ghcr.io/devopsgroupeu/openprime-app:2.0.3
+    image: ghcr.io/devopsgroupeu/openprime-app:2.1.0
     security_opt:
       - no-new-privileges:true
     cap_drop:
