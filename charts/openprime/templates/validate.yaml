@@ -2,8 +2,8 @@
 {{- $keycloak := index .Values "openprime-keycloak" }}
 {{- $backend := index .Values "openprime-app-backend" }}
 {{- range .Chart.Dependencies }}
-{{- if and (eq .Name "openprime-app-backend") (ne .Version ($backend.image.tag | toString)) }}
-{{- fail (printf "openprime-app-backend.image.tag (%s) must equal the openprime-app-backend version in Chart.yaml (%s): templates/migration-job.yaml runs this image" ($backend.image.tag | toString) .Version) }}
+{{- if and (eq .Name "openprime-app-backend") $backend.image.tag (ne .Version ($backend.image.tag | toString)) }}
+{{- fail (printf "openprime-app-backend.image.tag (%s) must equal the openprime-app-backend version in Chart.yaml (%s), or be left unset: templates/migration-job.yaml runs this image" ($backend.image.tag | toString) .Version) }}
 {{- end }}
 {{- end }}
 {{- $_ := required "openprime-keycloak.openprime.frontendUrl is required: host name of the web UI without https://, e.g. openprime.example.com" $keycloak.openprime.frontendUrl }}

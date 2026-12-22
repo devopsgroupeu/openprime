@@ -1,12 +1,13 @@
 {{- $backend := index .Values "openprime-app-backend" }}
 {{- $postgres := index .Values "openprime-postgres" }}
+{{- $backendTag := include "openprime.backendTag" . }}
 apiVersion: batch/v1
 kind: Job
 metadata:
   # Plain Job, not a hook: hooks wait for --wait / Argo CD readiness, which the backend only
   # reaches after migrating. Version in the name because a Job's pod template is immutable.
   # No ttlSecondsAfterFinished: Argo CD would recreate the deleted Job.
-  name: openprime-db-migrate-{{ $backend.image.tag | toString | replace "." "-" }}
+  name: openprime-db-migrate-{{ $backendTag | replace "." "-" }}
   labels:
     app.kubernetes.io/name: openprime-db-migrate
     app.kubernetes.io/instance: {{ .Release.Name }}
@@ -35,7 +36,7 @@ spec:
             {{- toYaml $backend.securityContext | nindent 12 }}
       containers:
         - name: migrate
-          image: "{{ $backend.image.repository }}:{{ $backend.image.tag }}"
+          image: "{{ $backend.image.repository }}:{{ $backendTag }}"
           command: ["node", "src/scripts/migrate.js", "up"]
           env:
             - name: NODE_ENV

@@ -99,10 +99,8 @@ openprime-keycloak:
 openprime-app-backend:
   # Wiring: fixed Service names and the shared Secret. Do not change.
   fullnameOverride: openprime-app-backend
-  image:
-    # Wiring: keep equal to the openprime-app-backend version in Chart.yaml;
-    # templates/migration-job.yaml runs this image too. Rendering fails if they differ.
-    tag: "1.22.6"
+  # Wiring: the image tag follows the openprime-app-backend version in Chart.yaml
+  # (also for templates/migration-job.yaml); leave image.tag unset.
   migrations:
     # The chart runs migrations as a pre-install hook, before PostgreSQL and the
     # shared Secret exist. templates/migration-job.yaml runs them instead.

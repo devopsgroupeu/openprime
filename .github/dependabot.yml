@@ -41,3 +41,15 @@ updates:
     groups:
       release-tooling:
         update-types: [minor, patch]
+
+  # The umbrella chart's dependencies in charts/openprime/Chart.yaml and Chart.lock.
+  - package-ecosystem: helm
+    directory: /charts/openprime
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      helm-charts:
+        update-types: [minor, patch]
