@@ -1,5 +1,8 @@
 # OpenPrime
 
+[![CI](https://github.com/devopsgroupeu/openprime/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devopsgroupeu/openprime/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/devopsgroupeu/openprime)](https://github.com/devopsgroupeu/openprime/releases)
+
 OpenPrime is an open-source platform for designing cloud infrastructure in a web interface and generating the code to deploy it: Terraform, Helm values and ArgoCD manifests.
 
 You describe an environment, and OpenPrime generates a ready-to-commit repository for it. OpenPrime is in beta. It currently supports AWS (VPC, EKS, RDS and more); Azure, GCP and on-premise are planned.
@@ -57,6 +60,17 @@ All passwords and keys are generated on the first start and stored in the Docker
 
 This stack is meant for trying OpenPrime on your own machine. Keycloak runs in development mode, traffic is plain HTTP, and every service that mounts the secrets volume can read all of the generated secrets. Do not expose the stack to the internet.
 
+## Install on Kubernetes
+
+The `openprime` Helm chart installs the same components on any Kubernetes cluster:
+
+```bash
+helm upgrade --install openprime oci://ghcr.io/devopsgroupeu/helm/openprime \
+  --namespace openprime --create-namespace -f my-values.yaml --wait --timeout 15m
+```
+
+The [Kubernetes guide](https://docs.openprime.io/docs/deployment/kubernetes) shows how to write `my-values.yaml`, use a Secret you manage yourself and try the chart on kind. The chart lives in [charts/openprime](charts/openprime).
+
 ## How it works
 
 You describe an environment in the web UI. Injecto combines your values with the [infrastructure templates](https://github.com/devopsgroupeu/openprime-infra-templates) and produces a repository with Terraform, Helm values and ArgoCD manifests. StateCraft can optionally create the S3 bucket for the Terraform state.
@@ -83,6 +97,6 @@ Full documentation is at [docs.openprime.io](https://docs.openprime.io).
 
 Found a bug or have an idea? [Open an issue](https://github.com/devopsgroupeu/openprime/issues). The [roadmap](https://docs.openprime.io/docs/roadmap) shows what is planned, and issues in this repository are how you influence it.
 
-## License
+## Contributing
 
-OpenPrime is licensed under the Apache License 2.0. See [LICENSE](LICENSE).
+Contributions are welcome. Read the [contributing guide](.github/CONTRIBUTING.md) before you open a pull request, and report security issues privately as described in the [security policy](.github/SECURITY.md).
