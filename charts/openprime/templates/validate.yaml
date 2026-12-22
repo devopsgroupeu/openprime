@@ -18,6 +18,9 @@
 {{- end }}
 {{- end }}
 {{- end }}
+{{- $_ := required "openprime-app-backend.app.env.KEYCLOAK_JWT_ISSUERS is required: public Keycloak URL plus /realms/openprime, e.g. https://keycloak.example.com/realms/openprime" $backend.app.env.KEYCLOAK_JWT_ISSUERS }}
+{{- /* With secrets.create false the Secret is the user's own; its content cannot be checked at render time. */ -}}
+{{- if .Values.secrets.create }}
 {{- $aws := list .Values.secrets.awsAccessKeyId .Values.secrets.awsSecretAccessKey | compact }}
 {{- if eq (len $aws) 1 }}
 {{- fail "secrets.awsAccessKeyId and secrets.awsSecretAccessKey go together: set both, or leave both empty" }}
@@ -26,7 +29,7 @@
 {{- if and $smtp.enabled $smtp.auth (not .Values.secrets.smtpPassword) }}
 {{- fail "secrets.smtpPassword is required when openprime-keycloak.openprime.realm.smtp.enabled and smtp.auth are true" }}
 {{- end }}
-{{- $_ := required "openprime-app-backend.app.env.KEYCLOAK_JWT_ISSUERS is required: public Keycloak URL plus /realms/openprime, e.g. https://keycloak.example.com/realms/openprime" $backend.app.env.KEYCLOAK_JWT_ISSUERS }}
 {{- if not (regexMatch "^[0-9a-fA-F]{64}$" (.Values.secrets.credentialsEncryptionKey | default "")) }}
 {{- fail "secrets.credentialsEncryptionKey must be 64 hexadecimal characters (generate with: openssl rand -hex 32)" }}
+{{- end }}
 {{- end }}

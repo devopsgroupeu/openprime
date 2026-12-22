@@ -6,7 +6,7 @@
 # until they have finished (see templates/migration-job.yaml).
 #
 # REQUIRED (rendering fails without them):
-#   - every secrets.* value marked REQUIRED
+#   - every secrets.* value marked REQUIRED (unless secrets.create is false)
 #   - three host names: openprime-app, openprime-app-backend and
 #     openprime-keycloak ingress.hosts[0].host
 #   - six public URLs built from those hosts, marked REQUIRED below
@@ -17,9 +17,17 @@
 # as they are. Secret and Service names are fixed, so install one OpenPrime
 # per namespace.
 
-# Shared secrets. This chart creates them as one Secret named "openprime-secrets";
-# the component charts below read it by name.
+# Shared secrets. By default this chart creates them as one Secret named
+# "openprime-secrets"; the component charts below read it by name.
 secrets:
+  # Set to false to use a Secret you create yourself (e.g. with External Secrets
+  # or Sealed Secrets) instead of the values below, which are then ignored. It must
+  # be named "openprime-secrets", be in the release namespace and hold the keys
+  # SERVICE_TOKEN, POSTGRES_PASSWORD, DB_PASSWORD, KC_DB_PASSWORD,
+  # KC_BOOTSTRAP_ADMIN_USERNAME, KC_BOOTSTRAP_ADMIN_PASSWORD,
+  # CREDENTIALS_ENCRYPTION_KEY (64 hex characters), AWS_ACCESS_KEY_ID,
+  # AWS_SECRET_ACCESS_KEY and SMTP_PASSWORD (the last three may be empty).
+  create: true
   # REQUIRED. Token the backend, Injecto and StateCraft use to authenticate
   # to each other. Generate one with: openssl rand -hex 32
   serviceToken: ""

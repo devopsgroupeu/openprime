@@ -113,6 +113,20 @@ jobs:
           fi
           grep -q "must equal the openprime-app-backend version in Chart.yaml" err.txt
 
+      # With secrets.create false the chart must render without any secrets.* value and create no Secret.
+      - name: Render with an existing Secret
+        run: |
+          helm template ci "$CHART" -f "$CI_VALUES" \
+            --set secrets.create=false \
+            --set secrets.serviceToken= --set secrets.postgresPassword= \
+            --set secrets.openprimeDbPassword= --set secrets.keycloakDbPassword= \
+            --set secrets.keycloakAdminPassword= --set secrets.credentialsEncryptionKey= \
+            > rendered.yaml
+          if [ -n "$(yq 'select(.kind == "Secret" and .metadata.name == "openprime-secrets") | .metadata.name' rendered.yaml)" ]; then
+            echo "::error::the chart created openprime-secrets although secrets.create is false"
+            exit 1
+          fi
+
   chart-install:
     name: Chart install on kind
     runs-on: ubuntu-latest
