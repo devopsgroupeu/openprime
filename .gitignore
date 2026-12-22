@@ -29,6 +29,7 @@ docker-compose.override.yml
 # --- Tool output ---
 *.tgz
 *.log
+node_modules/
 
 # --- Editors and OS ---
 .idea/

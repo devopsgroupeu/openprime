@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://docs.openprime.io
+    about: Installation, guides and FAQ.
+  - name: Report a security vulnerability
+    url: https://github.com/devopsgroupeu/openprime/security/advisories/new
+    about: Report security issues privately, not as a public issue.

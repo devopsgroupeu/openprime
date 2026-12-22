@@ -1,0 +1,225 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose-smoke:
+    name: Compose smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Start the stack
+        run: docker compose up -d --wait --wait-timeout 600
+
+      - name: Check the one-shot services
+        run: |
+          for s in secrets-init migrate; do
+            code="$(docker compose ps -a --format '{{.ExitCode}}' "$s")"
+            if [ "$code" != "0" ]; then
+              echo "::error::$s exited with ${code:-no exit code}"
+              exit 1
+            fi
+          done
+
+      - name: Check the endpoints
+        run: |
+          curl -fsS -o /dev/null http://127.0.0.1:3000/
+          curl -fsS -o /dev/null http://127.0.0.1:3001/health
+          curl -fsS -o /dev/null http://127.0.0.1:8080/realms/openprime
+
+      - name: Show state and logs
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail 200
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+
+  chart-checks:
+    name: Chart checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHART: charts/openprime
+      CI_VALUES: charts/openprime/ci/test-values.yaml
+      KUBERNETES_VERSION: "1.36.0"
+      KUBECONFORM_VERSION: v0.7.0
+      KUBECONFORM_SHA256: c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: "v3.12.0"
+
+      - name: Download the component charts
+        run: helm dependency build "$CHART"
+
+      - name: Lint
+        run: helm lint "$CHART" --strict -f "$CI_VALUES"
+
+      - name: Install kubeconform
+        run: |
+          curl -sSLo kubeconform.tar.gz \
+            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  kubeconform.tar.gz" | sha256sum --check
+          tar -xzf kubeconform.tar.gz kubeconform
+          sudo mv kubeconform /usr/local/bin/
+
+      - name: Validate the rendered manifests
+        run: |
+          set -o pipefail
+          helm template ci "$CHART" -f "$CI_VALUES" \
+            | kubeconform -strict -summary -kubernetes-version "$KUBERNETES_VERSION"
+
+      # The chart has no default passwords or domain; it must refuse to render without them.
+      - name: Refuse to render without values
+        run: |
+          if helm template ci "$CHART" > /dev/null 2> err.txt; then
+            echo "::error::rendered without the required values"
+            exit 1
+          fi
+          grep -q "is required" err.txt
+
+      # The migration Job runs the backend image tag; it must match the dependency version.
+      - name: Refuse a backend image tag that differs from Chart.yaml
+        run: |
+          if helm template ci "$CHART" -f "$CI_VALUES" \
+              --set openprime-app-backend.image.tag=0.0.0 > /dev/null 2> err.txt; then
+            echo "::error::rendered with a backend image tag that differs from Chart.yaml"
+            exit 1
+          fi
+          grep -q "must equal the openprime-app-backend version in Chart.yaml" err.txt
+
+      # With secrets.create false the chart must render without any secrets.* value and create no Secret.
+      - name: Render with an existing Secret
+        run: |
+          helm template ci "$CHART" -f "$CI_VALUES" \
+            --set secrets.create=false \
+            --set secrets.serviceToken= --set secrets.postgresPassword= \
+            --set secrets.openprimeDbPassword= --set secrets.keycloakDbPassword= \
+            --set secrets.keycloakAdminPassword= --set secrets.credentialsEncryptionKey= \
+            > rendered.yaml
+          if [ -n "$(yq 'select(.kind == "Secret" and .metadata.name == "openprime-secrets") | .metadata.name' rendered.yaml)" ]; then
+            echo "::error::the chart created openprime-secrets although secrets.create is false"
+            exit 1
+          fi
+
+  chart-install:
+    name: Chart install on kind
+    runs-on: ubuntu-latest
+    needs: chart-checks
+    timeout-minutes: 30
+    env:
+      CHART: charts/openprime
+      CI_VALUES: charts/openprime/ci/test-values.yaml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: "v3.12.0"
+
+      - name: Create kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: openprime
+
+      - name: Download the component charts
+        run: helm dependency build "$CHART"
+
+      - name: Install the chart
+        run: |
+          helm upgrade --install openprime "$CHART" \
+            --namespace openprime --create-namespace \
+            -f "$CI_VALUES" --wait --timeout 15m
+
+      - name: Check the migration Job
+        run: |
+          kubectl -n openprime wait --for=condition=complete job \
+            -l app.kubernetes.io/name=openprime-db-migrate --timeout=2m
+
+      # A plain Job named with the backend version must survive an upgrade with no change.
+      - name: Upgrade with no change
+        run: |
+          uid() { kubectl -n openprime get job -l app.kubernetes.io/name=openprime-db-migrate -o jsonpath='{.items[0].metadata.uid}'; }
+          before="$(uid)"
+          helm upgrade --install openprime "$CHART" \
+            --namespace openprime -f "$CI_VALUES" --wait --timeout 10m
+          after="$(uid)"
+          if [ "$before" != "$after" ]; then
+            echo "::error::the migration Job was recreated by an upgrade with no change"
+            exit 1
+          fi
+
+      - name: Check the endpoints
+        run: |
+          kubectl -n openprime port-forward svc/openprime-app 3000:80 > /dev/null 2>&1 &
+          kubectl -n openprime port-forward svc/openprime-app-backend 3001:3001 > /dev/null 2>&1 &
+          kubectl -n openprime port-forward svc/openprime-keycloak 8080:8080 > /dev/null 2>&1 &
+          sleep 5
+          curl -fsS -o /dev/null http://127.0.0.1:3000/
+          curl -fsS -o /dev/null http://127.0.0.1:3001/health
+          curl -fsS -o /dev/null http://127.0.0.1:8080/realms/openprime
+
+      - name: Show state and logs
+        if: failure()
+        run: |
+          kubectl -n openprime get pods,jobs -o wide
+          kubectl -n openprime get events --sort-by=.lastTimestamp | tail -40
+          for d in $(kubectl -n openprime get deploy -o name); do
+            echo "::group::$d"
+            kubectl -n openprime logs "$d" --all-containers --tail 100 || true
+            echo "::endgroup::"
+          done
+
+  validate-pr-title:
+    name: Validate PR title
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Validate PR title
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+          requireScope: false
+          subjectPattern: ^(?![A-Z]).+$

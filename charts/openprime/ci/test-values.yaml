@@ -1,0 +1,51 @@
+# Values for CI: render, lint and the install on kind. The secrets are fixed
+# test values, public in this repository; never use them for a real installation.
+secrets:
+  serviceToken: ci-service-token
+  postgresPassword: ci-postgres-password
+  openprimeDbPassword: ci-openprime-db-password
+  keycloakDbPassword: ci-keycloak-db-password
+  keycloakAdminPassword: ci-keycloak-admin-password
+  credentialsEncryptionKey: "0000000000000000000000000000000000000000000000000000000000000000"
+
+openprime-keycloak:
+  openprime:
+    frontendUrl: openprime.localhost:8082
+    realm:
+      extraRedirectUris:
+        - http://openprime.localhost:8082/*
+      extraWebOrigins:
+        - http://openprime.localhost:8082
+  app:
+    env:
+      KC_HOSTNAME: http://keycloak.openprime.localhost:8082
+  ingress:
+    hosts:
+      - host: keycloak.openprime.localhost
+        paths:
+          - path: /
+            pathType: Prefix
+
+openprime-app-backend:
+  app:
+    env:
+      FRONTEND_URL: http://openprime.localhost:8082
+      KEYCLOAK_JWT_ISSUERS: http://keycloak.openprime.localhost:8082/realms/openprime
+  ingress:
+    hosts:
+      - host: api.openprime.localhost
+        paths:
+          - path: /
+            pathType: Prefix
+
+openprime-app:
+  app:
+    env:
+      REACT_APP_API_URL: http://api.openprime.localhost:8082/api
+      REACT_APP_KEYCLOAK_URL: http://keycloak.openprime.localhost:8082
+  ingress:
+    hosts:
+      - host: openprime.localhost
+        paths:
+          - path: /
+            pathType: Prefix
